@@ -120,7 +120,175 @@ function runWorkerOperation<TResponse extends WorkerResponseBase>(payload: Worke
 	});
 }
 
+function runWorkerSequence<TResponse extends WorkerResponseBase>(payloads: WorkerRequest[]): Promise<TResponse[]> {
+	return new Promise<TResponse[]>((resolve, reject) => {
+		const worker = createWorker();
+		const responsesMemory: TResponse[] = [];
+		let payloadIndex = 0;
+
+		const timer = setTimeout(() => {
+			worker.terminate();
+			reject(new Error("AIWorker sequence test timeout"));
+		}, 20_000);
+
+		worker.onmessage = (event: MessageEvent<TResponse>) => {
+			responsesMemory.push(event.data);
+
+			//self propelled message sender - automatically sends next payload if available until all payloads are processed
+			payloadIndex++;
+			if (payloadIndex >= payloads.length) {
+				clearTimeout(timer);
+				worker.terminate();
+				resolve(responsesMemory);
+			}
+			else
+				worker.postMessage(payloads[payloadIndex]);
+		};
+
+		worker.onerror = (event: ErrorEvent) => {
+			clearTimeout(timer);
+			worker.terminate();
+			reject(new Error(event.message || "Worker sequence error"));
+		};
+
+		worker.postMessage(payloads[payloadIndex]);
+	});
+}
+
 describe("AI Web Worker", () => {
+	test("CLUSTERING_AND_CONCAVEMAN full sync and partial delta sync produce the same state", async () => {
+		const iGridWidth = 40, iGridHeight = 52;
+		const initialPoints: GridPoint[] = [
+			{ x: 10, y: 10, Status: StatusEnum.POINT_FREE_RED, Color: "red" },
+			{ x: 11, y: 10, Status: StatusEnum.POINT_FREE_RED, Color: "red" },
+		];
+		const deltaPoints: GridPoint[] = [
+			{ x: 25, y: 25, Status: StatusEnum.POINT_FREE_RED, Color: "red" },
+			{ x: 26, y: 25, Status: StatusEnum.POINT_FREE_RED, Color: "red" },
+		];
+		const initialLine = { iId: 100, Color: "blue", PointsAsString: "5,5 6,5 6,6 5,6 5,5" };
+		const deltaLine = { iId: 101, Color: "red", PointsAsString: "30,30 31,30 31,31 30,31 30,30" };
+
+		const basePayload = {
+			operation: "CLUSTERING_AND_CONCAVEMAN",
+			method: "DBSCAN",
+			numberOfClusters: 2,
+			neighborhoodRadius: 2,
+			minPointsPerCluster: 2,
+			humanPointInfo: {
+				color: "red",
+				statuses: [StatusEnum.POINT_FREE_RED]
+			},
+			blockedPointInfo: {
+				colors: ["blue", "red"],
+				statuses: [StatusEnum.POINT_OWNED_BY_RED, StatusEnum.POINT_OWNED_BY_BLUE, StatusEnum.POINT_IN_PATH]
+			},
+			concavity: 1,
+			lengthThreshold: 0,
+			boardSize: { iGridWidth, iGridHeight },
+			visuals: false
+		};
+
+		const fullOut = await runWorkerOperation<ClusteringAndConcavemanResponse>({
+			...basePayload,
+			syncMode: "FULL",
+			allPoints: [...initialPoints, ...deltaPoints].map(pt => ({
+				key: pt.y * iGridWidth + pt.x,
+				value: pt
+			})),
+			allLines: [initialLine, deltaLine]
+		});
+
+		const sequence = await runWorkerSequence<ClusteringAndConcavemanResponse>([
+			{
+				...basePayload,
+				syncMode: "FULL",
+				allPoints: initialPoints.map(pt => ({
+					key: pt.y * iGridWidth + pt.x,
+					value: pt
+				})),
+				allLines: [initialLine]
+			},
+			{
+				...basePayload,
+				syncMode: "DELTA",
+				pointDelta: {
+					key: deltaPoints[0].y * iGridWidth + deltaPoints[0].x,
+					value: deltaPoints[0]
+				}
+			},
+			{
+				...basePayload,
+				syncMode: "DELTA",
+				pointDelta: {
+					key: deltaPoints[1].y * iGridWidth + deltaPoints[1].x,
+					value: deltaPoints[1]
+				},
+				lineDelta: deltaLine
+			}
+		]);
+
+		expect(sequence).toHaveLength(3);
+		expect(sequence.every(resp => resp.operation === "CLUSTERING_AND_CONCAVEMAN")).toBe(true);
+
+		const fullIntercepted = new Set(fullOut.results.flatMap(result =>
+			result.interceptedPoints.map(({ x, y }) => `${x},${y}`)
+		));
+		const deltaIntercepted = new Set(sequence.at(-1)?.results.flatMap(result =>
+			result.interceptedPoints.map(({ x, y }) => `${x},${y}`)
+		));
+
+		expect(deltaIntercepted).toEqual(fullIntercepted);
+		expect(deltaIntercepted.has("25,25")).toBe(true);
+		expect(deltaIntercepted.has("26,25")).toBe(true);
+	});
+
+	test("CLUSTERING_AND_CONCAVEMAN delta sync ignores full-state fields and keeps line signatures unique", async () => {
+		const iGridWidth = 20, iGridHeight = 26;
+		const line = { iId: 200, Color: "blue", PointsAsString: "2,2 3,2 3,3 2,3 2,2" };
+		const basePayload = {
+			operation: "CLUSTERING_AND_CONCAVEMAN",
+			method: "DBSCAN",
+			numberOfClusters: 1,
+			neighborhoodRadius: 2,
+			minPointsPerCluster: 1,
+			humanPointInfo: { color: "red", statuses: [StatusEnum.POINT_FREE_RED] },
+			blockedPointInfo: {
+				colors: ["blue"],
+				statuses: [StatusEnum.POINT_OWNED_BY_RED, StatusEnum.POINT_OWNED_BY_BLUE, StatusEnum.POINT_IN_PATH]
+			},
+			concavity: 1,
+			lengthThreshold: 0,
+			boardSize: { iGridWidth, iGridHeight },
+			visuals: false
+		};
+		const point = { x: 10, y: 10, Status: StatusEnum.POINT_FREE_RED, Color: "red" };
+
+		const sequence = await runWorkerSequence<ClusteringAndConcavemanResponse>([
+			{
+				...basePayload,
+				syncMode: "FULL",
+				allPoints: [{ key: point.y * iGridWidth + point.x, value: point }],
+				allLines: [line]
+			},
+			{
+				...basePayload,
+				syncMode: "DELTA",
+				lineDelta: line
+			},
+			{
+				...basePayload,
+				syncMode: "DELTA",
+				allPoints: [],
+				allLines: [],
+				lineDelta: line
+			}
+		]);
+
+		expect(sequence).toHaveLength(3);
+		sequence.forEach(response => expect(response.operation).toBe("CLUSTERING_AND_CONCAVEMAN"));
+		expect(sequence[1].results).toEqual(sequence[2].results);
+	});
 
 	test("CLUSTERING DBSCAN returns clusters", async () => {
 		const result = await runWorkerOperation<ClusteringResponse>({
