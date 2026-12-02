@@ -1,6 +1,6 @@
 /// <reference types="bun-types" />
 import { describe, expect, test } from "bun:test";
-import { AABB, ArePointsContinuous, FindDuplicatedPoint, GraphAI, LerpMissingPoints, concaveman } from "../../src/InkBall.Module/wwwroot/js/AISource.js";
+import { AABB, ArePointsContinuous, FindDuplicatedPoint, BuildGraph, LerpMissingPoints, concaveman } from "../../src/InkBall.Module/wwwroot/js/AISource.js";
 import { StatusEnum } from "../../src/InkBall.Module/wwwroot/js/shared.js";
 
 type CoordTuple = [number, number];
@@ -223,8 +223,11 @@ describe("AISource.js exports - GraphAI", () => {
 		points.set(1, p10);
 		points.set(3, p11);
 
-		const ai = new GraphAI(StatusEnum, 2, 2, points);
-		const graph = await ai.BuildGraph({ freePointStatus: StatusEnum.POINT_FREE_BLUE }) as GraphData;
+		const graph = await BuildGraph({ 
+			StatusEnum, iGridWidth: 2, iGridHeight: 2, pointStore: points,
+			freePointStatus: StatusEnum.POINT_FREE_BLUE,
+			cpuFillColor: null
+		}) as GraphData;
 
 		expect(graph.vertices.length).toBe(2);
 		expect(graph.edges.length).toBe(1);
@@ -243,8 +246,11 @@ describe("AISource.js exports - GraphAI", () => {
 			}
 		}
 
-		const ai = new GraphAI(StatusEnum, 10, 10, points);
-		const graph = await ai.BuildGraph({ freePointStatus: StatusEnum.POINT_FREE_BLUE }) as GraphData;
+		const graph = await BuildGraph({
+			StatusEnum, iGridWidth: 10, iGridHeight: 10, pointStore: points,
+			freePointStatus: StatusEnum.POINT_FREE_BLUE,
+			cpuFillColor: null
+		}) as GraphData;
 
 		expect(graph.vertices.length).toBeGreaterThan(0);
 		expect(graph.edges.length).toBeGreaterThan(0);
@@ -261,8 +267,11 @@ describe("AISource.js exports - GraphAI", () => {
 			}
 		}
 
-		const ai = new GraphAI(StatusEnum, 5, 5, points);
-		const graph = await ai.BuildGraph({ freePointStatus: StatusEnum.POINT_FREE_BLUE }) as GraphData;
+		const graph = await BuildGraph({ 
+			StatusEnum, iGridWidth: 5, iGridHeight: 5, pointStore: points,
+			freePointStatus: StatusEnum.POINT_FREE_BLUE,
+			cpuFillColor: null
+		}) as GraphData;
 
 		expect(graph.vertices.length).toBe(25);
 		// 5x5 grid: 4 corners with 2 edges, 12 edges with 3, 9 interior with 4
@@ -282,8 +291,11 @@ describe("AISource.js exports - GraphAI", () => {
 			}
 		}
 
-		const ai = new GraphAI(StatusEnum, 5, 5, points);
-		const graph = await ai.BuildGraph({ freePointStatus: StatusEnum.POINT_FREE_BLUE }) as GraphData;
+		const graph = await BuildGraph({ 
+			StatusEnum, iGridWidth: 5, iGridHeight: 5, pointStore: points,
+			freePointStatus: StatusEnum.POINT_FREE_BLUE,
+			cpuFillColor: null
+		}) as GraphData;
 
 		expect(graph.vertices.length).toBeGreaterThanOrEqual(20);
 	});

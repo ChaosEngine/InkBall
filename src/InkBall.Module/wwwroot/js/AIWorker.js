@@ -1,4 +1,4 @@
-﻿import { GraphAI, concaveman, ArePointsContinuous, FindDuplicatedPoint, AABB } from "./AISource.js";
+﻿import { BuildGraph, concaveman, ArePointsContinuous, FindDuplicatedPoint, AABB } from "./AISource.js";
 // import { SvgVml, StatusEnum, LocalLog, LocalError, sortPointsClockwise, pnpoly, IsPointOutsideAllPaths } from "./shared.js";
 import { astar, Graph as AStarGraph } from "javascript-astar";
 import * as clustering from "density-clustering";
@@ -95,7 +95,7 @@ addEventListener('message', async function (e) {
 	switch (operation) {
 		case "BUILD_GRAPH":
 			{
-				const { boardSize } = params;
+				const { boardSize, freePointStatus, cpuFillColor } = params;
 				const svgVml = CreateSvgVml(boardSize);
 
 				//debugger;
@@ -104,14 +104,14 @@ addEventListener('message', async function (e) {
 
 				LocalLog(`lines.count = ${lines.length}, points.count = ${points.size}`);
 
-				const ai = new GraphAI(StatusEnum, boardSize.iGridWidth, boardSize.iGridHeight, points);
-				const graph = await ai.BuildGraph({
-					freePointStatus: StatusEnum.POINT_FREE_BLUE
-					//, cpufillCol: 'var(--bluish)', 
+				const graph = await BuildGraph({
+					StatusEnum, iGridWidth: boardSize.iGridWidth, iGridHeight: boardSize.iGridHeight, pointStore: points,
+					freePointStatus,
+					cpuFillColor
 				});
 				//LocalLog(graph);
 
-				postMessage({ operation, params: graph });
+				postMessage({ operation, graph });
 			}
 			break;
 
@@ -121,11 +121,11 @@ addEventListener('message', async function (e) {
 				const svgVml = CreateSvgVml(boardSize);
 
 				const points = DeserializePointMap(svgVml, params.points);
-				const ai = new GraphAI(StatusEnum, boardSize.iGridWidth, boardSize.iGridHeight, points);
 				const clicked_status = params.clickedPointStatus;
-				const graph = await ai.BuildGraph({
-					freePointStatus: clicked_status
-					//, cpufillCol: clicked_status === StatusEnum.POINT_FREE_RED ? 'var(--redish)' : 'var(--bluish)',
+				const graph = await BuildGraph({
+					StatusEnum, iGridWidth: boardSize.iGridWidth, iGridHeight: boardSize.iGridHeight, pointStore: points,
+					freePointStatus: clicked_status,
+					cpuFillColor: null
 				});
 				const vertices = graph.vertices.map(function (pt) {
 					const { x, y } = pt.GetPosition();
@@ -143,30 +143,6 @@ addEventListener('message', async function (e) {
 				postMessage({ operation, convex_hull, cw_sorted_verts });
 			}
 			break;
-
-		/* case "MARK_ALL_CYCLES":
-		{
-			const {boardSize} = params;
-			const svgVml = CreateSvgVml(boardSize);
-
-			const lines = DeserializePolylines(svgVml, params.paths);
-			const points = DeserializePointMap(svgVml, params.points);
-			const ai = new GraphAI(StatusEnum, boardSize.iGridWidth, boardSize.iGridHeight, points);
-			const graph = await ai.BuildGraph({
-				freePointStatus: StatusEnum.POINT_FREE_BLUE
-				//, cpufillCol: params.colorBlue,
-			});
-			const result = await ai.MarkAllCycles(graph, params.colorRed, lines);
-
-
-			postMessage({
-				operation,
-				cycles: result.cycles,
-				free_human_player_points: result.free_human_player_points,
-				cyclenumber: result.cyclenumber
-			});
-		}
-		break;*/
 
 		case "FIND_SURROUNDABLE_POINTS":
 			{

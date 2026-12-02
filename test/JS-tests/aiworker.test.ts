@@ -44,7 +44,7 @@ type AstarResponse = WorkerResponseBase & {
 
 type BuildGraphResponse = WorkerResponseBase & {
 	operation: "BUILD_GRAPH";
-	params: {
+	graph: {
 		vertices: unknown[];
 		edges: unknown[];
 	};
@@ -455,13 +455,15 @@ describe("AI Web Worker", () => {
 				{ key: 0, value: { x: 0, y: 0, Status: -2, Color: "#00f" } },
 				{ key: 1, value: { x: 1, y: 0, Status: -2, Color: "#00f" } },
 				{ key: 4, value: { x: 1, y: 1, Status: 2, Color: "#f00" } }
-			]
+			],
+			freePointStatus: StatusEnum.POINT_FREE_BLUE,
+			cpuFillColor: null
 		});
 
 		expect(result.operation).toBe("BUILD_GRAPH");
-		expect(Array.isArray(result.params.vertices)).toBe(true);
-		expect(Array.isArray(result.params.edges)).toBe(true);
-		expect(result.params.vertices.length).toBeGreaterThan(0);
+		expect(Array.isArray(result.graph.vertices)).toBe(true);
+		expect(Array.isArray(result.graph.edges)).toBe(true);
+		expect(result.graph.vertices.length).toBeGreaterThan(0);
 	});
 
 	test("BUILD_GRAPH with larger grid and mixed point types", async () => {
@@ -483,12 +485,14 @@ describe("AI Web Worker", () => {
 			operation: "BUILD_GRAPH",
 			boardSize: { iGridWidth: 10, iGridHeight: 10 },
 			paths: [],
-			points
+			points,
+			freePointStatus: StatusEnum.POINT_FREE_BLUE,
+			cpuFillColor: null
 		});
 
 		expect(result.operation).toBe("BUILD_GRAPH");
-		expect(result.params.vertices.length).toBeGreaterThan(30);
-		expect(result.params.edges.length).toBeGreaterThan(0);
+		expect(result.graph.vertices.length).toBeGreaterThan(30);
+		expect(result.graph.edges.length).toBeGreaterThan(0);
 	});
 
 	test("CLUSTERING_AND_CONCAVEMAN returns inkball contract shape", async () => {
