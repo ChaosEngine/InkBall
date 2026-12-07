@@ -473,14 +473,21 @@ function TryDirectLineRepair([fromX, fromY], [toX, toY], humanPoints, blockedPoi
  */
 function CalculateWrappingPathFromDividedBoundingBoxes(allPoints, iGridHeight, iGridWidth, pointCoordsMap, humanPointStatuses, wrappingBBox, createRectForVisualsFunc) {
 
+	/**
+	 * Check if all points are within grid bounds
+	 * @param {...[number,number]} args points to check
+	 * @returns {Array<[number,number]>} array of points within grid bounds or empty array if any is out of bounds (variadic arguments)
+	 */
+	const guardAllPointsInbound = (...args) => args.every(([x, y]) => x >= 0 && x < iGridWidth && y >= 0 && y < iGridHeight) ? args : [];
+	
 	if (pointCoordsMap.size === 1) {
 		const { x, y } = [...pointCoordsMap.values()][0];
-		return [
+		return guardAllPointsInbound(
 			[x - 1, y],
 			[x + 1, y],
 			[x, y + 1],
 			[x, y - 1]
-		];
+		);
 	}
 	else if (pointCoordsMap.size === 2) {
 		//get those two points coordinates from map values
@@ -489,43 +496,43 @@ function CalculateWrappingPathFromDividedBoundingBoxes(allPoints, iGridHeight, i
 
 		//detect those two points orientation against each other: vertical, horizontal or diagonal, and return surrounding points accordingly
 		if (x1 === x2) { //vertical
-			return [
+			return guardAllPointsInbound(
 				[x1 - 1, y1],
 				[x1 - 1, y2],
 				// [x1 + 1, y1],
 				[x1 + 1, y2],
 				[x1, y1 - 1],
 				[x1, y2 + 1]
-			]; //use Set to avoid duplicates when points are adjacent diagonally, then convert back to array
+			); //use Set to avoid duplicates when points are adjacent diagonally, then convert back to array
 		} else if (y1 === y2) { //horizontal
-			return [
+			return guardAllPointsInbound(
 				[x1, y1 - 1],
 				[x2, y2 - 1],
 				// [x1, y1 + 1],
 				[x2, y2 + 1],
 				[x1 - 1, y1],
 				[x2 + 1, y2]
-			]; //use Set to avoid duplicates when points are adjacent diagonally, then convert back to array
+			); //use Set to avoid duplicates when points are adjacent diagonally, then convert back to array
 		} else { //diagonal
 			//detect diagonal orientation (top-left to bottom-right or top-right to bottom-left) and return surrounding points accordingly
 			if ((x1 < x2 && y1 < y2) || (x1 > x2 && y1 > y2)) { // top-left to bottom-right
-				return [
+				return guardAllPointsInbound(
 					[x1 - 1, y1],
 					[x1, y1 - 1],
 					// [x2 - 1, y2],
 					[x2, y2 - 1],
 					[x2, y2 + 1],
 					[x2 + 1, y2]
-				]; //use Set to avoid duplicates when points are adjacent diagonally, then convert back to array
+				); //use Set to avoid duplicates when points are adjacent diagonally, then convert back to array
 			} else /* if ((x1 > x2 && y1 < y2) || (x1 < x2 && y1 > y2)) */ { // top-right to bottom-left
-				return [
+				return guardAllPointsInbound(
 					[x1 - 1, y1],
 					[x1, y1 - 1],
 					// [x1 + 1, y1 + 1],
 					[x1, y1 + 1],
 					[x2, y2 - 1],
 					[x2 + 1, y2]
-				]; //use Set to avoid duplicates when points are adjacent diagonally, then convert back to array
+				); //use Set to avoid duplicates when points are adjacent diagonally, then convert back to array
 			}
 		}
 	}
