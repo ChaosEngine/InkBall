@@ -96,11 +96,11 @@ namespace InkBall.Module.Model
 	[MessagePackObject(true)]
 	public sealed class WinCommand : IDtoMsg
 	{
-		public int WinningPlayerId { get; }
+		public int WinningPlayerId { get; init; }
 
-		public InkBallGame.WinStatusEnum Status { get; }
+		public InkBallGame.WinStatusEnum Status { get; init; }
 
-		public string Message { get; }
+		public string Message { get; init; }
 
 		public InkBallPathViewModel Path { get; set; }
 
@@ -133,9 +133,9 @@ namespace InkBall.Module.Model
 	[MessagePackObject(true)]
 	public sealed class PlayerPointsAndPathsDTO : IDtoMsg
 	{
-		public string Points { get; }
+		public string Points { get; init; }
 
-		public string Paths { get; }
+		public string Paths { get; init; }
 
 		public PlayerPointsAndPathsDTO()
 		{

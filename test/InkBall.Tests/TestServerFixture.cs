@@ -1,6 +1,7 @@
 using InkBall.Module;
 using InkBall.Module.Model;
 using MessagePack;
+using MessagePack.SignalR;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -200,11 +201,10 @@ namespace InkBall.IntegrationTests
 			.AddJsonProtocol()
 			.AddMessagePackProtocol(options =>
 			{
-				//options.SerializerOptions.WithResolver(MessagePack.Resolvers.StandardResolver.Instance);
-				options.SerializerOptions = MessagePackSerializerOptions
-					.Standard
-					.WithResolver(MessagePack.Resolvers.StandardResolver.Instance)
-					.WithSecurity(MessagePackSecurity.UntrustedData);
+				options.SerializerOptions = MessagePackSerializerOptions.Default
+					// .WithResolver(MessagePack.Resolvers.StandardResolver.Instance)
+					// .WithSecurity(MessagePackSecurity.UntrustedData)
+					;
 			});
 		}
 

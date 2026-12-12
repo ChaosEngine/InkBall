@@ -31,8 +31,8 @@
     <PackageReference Include="Microting.EntityFrameworkCore.MySql" Version="10.0.14" Condition="$(DefineConstants.Contains('INCLUDE_MYSQL'))" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" Condition="$(DefineConstants.Contains('INCLUDE_SQLSERVER'))" />
     <PackageReference Include="Oracle.EntityFrameworkCore" Version="10.23.26400" Condition="$(DefineConstants.Contains('INCLUDE_ORACLE'))" />
-    <PackageReference Include="Microsoft.AspNetCore.SignalR.Protocols.MessagePack" Version="11.0.1" />
-    <PackageReference Include="MessagePack" Version="3.1.12" />
+    <PackageReference Include="MessagePack.SignalR" Version="4.1.1" />
+    <PackageReference Include="MessagePack" Version="4.1.1" />
   </ItemGroup>
 <!--
   <ItemGroup Condition="'$(Configuration)'=='Debug'">
