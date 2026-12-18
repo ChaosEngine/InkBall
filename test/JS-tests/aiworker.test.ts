@@ -1048,4 +1048,60 @@ describe("AI Web Worker", () => {
 		}
 	});
 
+	test("CLUSTERING_AND_CONCAVEMAN guards one- and two-point wrapping paths at board edges", async () => {
+		const iGridWidth = 20, iGridHeight = 20, red = "red";
+		const invalidCases: Array<{ name: string; coords: CoordTuple[] }> = [
+			{ name: "single point on left edge", coords: [[0, 10]] },
+			{ name: "single point on right edge", coords: [[iGridWidth - 1, 10]] },
+			{ name: "single point on top edge", coords: [[10, 0]] },
+			{ name: "single point on bottom edge", coords: [[10, iGridHeight - 1]] },
+			{ name: "vertical pair on left edge", coords: [[0, 10], [0, 11]] },
+			{ name: "horizontal pair on top edge", coords: [[10, 0], [11, 0]] },
+			{ name: "top-left to bottom-right pair on left edge", coords: [[0, 10], [1, 11]] },
+			{ name: "top-right to bottom-left pair on top edge", coords: [[11, 0], [10, 1]] }
+		];
+		const validCases: Array<{ name: string; coords: CoordTuple[] }> = [
+			{ name: "single interior point", coords: [[10, 10]] },
+			{ name: "vertical interior pair", coords: [[10, 10], [10, 11]] },
+			{ name: "horizontal interior pair", coords: [[10, 10], [11, 10]] },
+			{ name: "top-left to bottom-right interior pair", coords: [[10, 10], [11, 11]] }
+		];
+
+		const runCase = async (coords: CoordTuple[]) => runWorkerOperation<ClusteringAndConcavemanResponse>({
+			operation: "CLUSTERING_AND_CONCAVEMAN",
+			method: "DBSCAN",
+			numberOfClusters: 1,
+			neighborhoodRadius: 2,
+			minPointsPerCluster: 1,
+			allPoints: coords.map(([x, y]) => ({
+				key: y * iGridWidth + x,
+				value: { x, y, Status: StatusEnum.POINT_FREE_RED, Color: red }
+			})),
+			allLines: [],
+			humanPointInfo: {
+				color: red,
+				statuses: [StatusEnum.POINT_FREE_RED]
+			},
+			blockedPointInfo: {
+				colors: [],
+				statuses: [StatusEnum.POINT_OWNED_BY_RED, StatusEnum.POINT_OWNED_BY_BLUE, StatusEnum.POINT_IN_PATH]
+			},
+			concavity: 1,
+			lengthThreshold: 0,
+			boardSize: { iGridWidth, iGridHeight },
+			visuals: false
+		});
+
+		for (const { name, coords } of invalidCases) {
+			const { results } = await runCase(coords);
+			expect(results, name).toEqual([]);
+		}
+
+		for (const { name, coords } of validCases) {
+			const { results } = await runCase(coords);
+			expect(results.length, name).toBeGreaterThan(0);
+			expect(results[0].surrounding_path.length, name).toBeGreaterThan(0);
+		}
+	});
+
 });
