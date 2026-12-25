@@ -87,6 +87,8 @@
 		"gameIntrpt": "Game interruption",
 		"gameIntrpt!": "Game interrupted!",
 		"winSituation": "Victory!",
+		"noMoreMovesTit": "No more moves 😢",
+		"noMoreMovesCont": "No more moves, exiting",
 		"gameWon!": "Game won!",
 		"red": "red",
 		"blue": "blue",

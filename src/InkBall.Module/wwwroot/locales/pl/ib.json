@@ -87,6 +87,8 @@
 		"gameIntrpt": "Przerwanie gry",
 		"gameIntrpt!": "Gra przerwana!",
 		"winSituation": "Zwycięztwo!",
+		"noMoreMovesTit": "Brak ruchów 😢",
+		"noMoreMovesCont": "Brak dostępnych ruchów, wychodzę",
 		"gameWon!": "Gra wygrana!",
 		"red": "czerwony",
 		"blue": "niebieski",

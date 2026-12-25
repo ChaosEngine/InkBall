@@ -96,7 +96,7 @@ dotnet test
 Playwright tests for InkBall (game creation, scoring, etc.) are in `/e2e`. Pre-configured users and storage states enable authenticated game play.
 
 ```bash
-cd e2e && npx playwright test TwoUsers.spec.js
+cd e2e && npx playwright test InkBall.spec.js
 ```
 
 ## Performance Notes

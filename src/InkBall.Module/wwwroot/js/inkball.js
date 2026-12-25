@@ -3877,10 +3877,15 @@ class InkBallGame {
 		return Math.floor(Math.random() * (max - min)) + min; //The maximum is exclusive and the minimum is inclusive
 	}
 
+	/**
+	 * Finds a random CPU point that is not occupied and not the last human point.
+	 * @param {InkBallPointViewModel|null} lastHumanPoint - The last human point to avoid.
+	 * @returns {Promise<InkBallPointViewModel|null>} The random CPU point or null if not found.
+	 */
 	async #FindRandomCPUPoint(lastHumanPoint = null) {
 		let max_random_pick_amount = 100, x, y;
 		//loading all line up front and pass into below "looped" function calls
-		const allLines = await this.#Lines.all();//TODO: async for
+		const allLines = await this.#Lines.all();
 		while (--max_random_pick_amount > 0) {
 			x = this.#GetRandomInt(0, this.#iGridWidth);
 			y = this.#GetRandomInt(0, this.#iGridHeight);
@@ -3889,12 +3894,33 @@ class InkBallGame {
 				(lastHumanPoint?.iX !== x || lastHumanPoint?.iY !== y) && //excluded point should not be returned as CPU move
 				IsPointOutsideAllPaths(x, y, allLines)
 			) {
-				break;
+				const cmd = new InkBallPointViewModel(this.#iGameID, -1/*player*/, x, y, StatusEnum.POINT_FREE_BLUE, 0);
+				return cmd;
 			}
 		}
 
-		const cmd = new InkBallPointViewModel(this.#iGameID, -1/*player*/, x, y, StatusEnum.POINT_FREE_BLUE, 0);
-		return cmd;
+		return null;
+	}
+
+	/**
+	 * Finds any non-blocked point space that is not occupied.
+	 * @returns {Promise<InkBallPointViewModel|null>} The random CPU point or null if not found.
+	 */
+	async #FindAnyNonBlockedPointPlace() {
+		//traverse all points to find a non-blocked available for placing free spot for point
+		const allLines = await this.#Lines.all();
+		for (let y = 0; y < this.#iGridHeight; y++) {
+			for (let x = 0; x < this.#iGridWidth; x++) {
+				if (!(await this.#Points.has(y * this.#iGridWidth + x)) &&
+					IsPointOutsideAllPaths(x, y, allLines)
+				) {
+					const cmd = new InkBallPointViewModel(this.#iGameID, -1/*player*/, x, y, StatusEnum.POINT_FREE_BLUE, 0);
+					return cmd;
+				}
+			}
+		}
+
+		return null;
 	}
 
 	async #CalculateCPUCentroid(lastHumanPoint = null) {
@@ -3956,6 +3982,11 @@ class InkBallGame {
 		return pt;
 	}
 
+	/**
+	 * Finds the nearest CPU point relative to the last human point.
+	 * @param {InkBallPointViewModel|null} lastHumanPoint - The last human point to avoid.
+	 * @returns {Promise<InkBallPointViewModel|null>} The nearest CPU point or null if not found.
+	 */
 	async #FindNearestCPUPoint(lastHumanPoint = null) {
 		if (this.#iLastX >= 0 && this.#iLastY >= 0) {
 			let x = this.#iLastX, y = this.#iLastY;
@@ -4713,21 +4744,24 @@ class InkBallGame {
 				break;
 		}
 
-		if (point === null)
-			point = await this.#FindRandomCPUPoint(lastHumanPoint);
-
+		if (point === null) {
+			point = await this.#FindRandomCPUPoint(lastHumanPoint) || await this.#FindAnyNonBlockedPointPlace(lastHumanPoint);
+		}
 		return point;
 	}
 
 	async #rAFCallBack(timeStamp) {
 		if (this.#rAF_StartTimeStamp === null) this.#rAF_StartTimeStamp = timeStamp;
-		const elapsed = timeStamp - this.#rAF_StartTimeStamp;
+		// const elapsed = timeStamp - this.#rAF_StartTimeStamp;
 
 		const point = await this.#GetCpuMovePayload();
 
 		if (point === null) {
-			if (elapsed < 2000)
-				this.#rAF_FrameID = window.requestAnimationFrame(this.#rAFCallBack.bind(this));
+			LocalAlert(localizeMessage('game.noMoreMovesCont'), localizeMessage('game.noMoreMovesTit'), () => {
+				// window.location.href = "GamesList";
+				this.#SurrenderButton.click();
+			});
+			return;
 		}
 		else {
 			//if (this.rAF_FrameID !== null) {
